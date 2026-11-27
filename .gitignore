@@ -1,0 +1,8 @@
+# Only the app files are published. Keep everything else private.
+*
+!index.html
+!sw.js
+!manifest.json
+!icon-180.png
+!icon-512.png
+!.gitignore
