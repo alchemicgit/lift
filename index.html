@@ -161,12 +161,12 @@ const fmt=w=>String(+(+w).toFixed(2));
 
 // Default UL/PPL split. 0 = load not set yet ("find a rep max").
 // Bump PROG whenever the default program changes; migrate() upgrades saved data.
-const PROG=2;
+const PROG=3;
 function defaults(){return{prog:PROG,unit:'kg',step:2.5,splits:[
  {id:uid(),name:'Upper',day:'Mon',color:COLORS[0],exercises:[mk('Machine Chest Press',45,2,'6-8'),mk('Lat Pulldown',41,2,'6-8'),mk('Seated Row Machine',55,2,'6-8'),mk('Machine Lateral Raise',32,2,'8-12'),mk('Pec Deck Fly',79,2,'6-8'),mk('Single-Arm Cable Tricep Ext',7,2,'6-8'),mk('Overhead Rope Tricep Ext',9,1,'6-8'),mk('Machine Bicep Curl',45,2,'6-8')]},
  {id:uid(),name:'Lower',day:'Tue',color:COLORS[1],exercises:[mk('Leg Extension',0,2,'6-8'),mk('Leg Press',0,2,'6-8'),mk('Seated Leg Curl',0,2,'6-8'),mk('Romanian Deadlift',0,1,'6-8'),mk('Hip Abduction',0,1,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Ab Crunch Machine',0,2,'8-12')]},
  {id:uid(),name:'Push',day:'Thu',color:COLORS[2],exercises:[mk('Machine Chest Press',50,2,'6-8'),mk('Machine Shoulder Press',32,1,'6-8'),mk('Machine Lateral Raise',32,2,'8-12'),mk('Pec Deck Fly',86,2,'6-8'),mk('Overhead Rope Tricep Ext',9,2,'8-12'),mk('Triceps Press Machine',59,2,'6-8')]},
- {id:uid(),name:'Pull',day:'Fri',color:COLORS[3],exercises:[mk('Wide-Grip Lat Pulldown',59,2,'6-8'),mk('Seated Row Machine',60,2,'6-8'),mk('Single-Arm Plate Pulldown',50,2,'6-8 /arm'),mk('Wide-Grip Cable Row',40,2,'6-8'),mk('Reverse Pec Deck',0,2,'8-12'),mk('Preacher Curl',0,2,'6-8'),mk('Hammer Curl',0,1,'6-8')]},
+ {id:uid(),name:'Pull',day:'Fri',color:COLORS[3],exercises:[mk('Lat Pulldown',59,2,'6-8'),mk('Flared Elbow Row Machine',0,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Reverse Pec Deck',0,2,'8-12'),mk('Hammer Curl',0,1,'6-8'),mk('Close-Grip Row',0,2,'6-8')]},
  {id:uid(),name:'Legs',day:'Sat',color:COLORS[4],exercises:[mk('Hack / Smith Squat',0,2,'6-8'),mk('Lying Leg Curl',0,2,'6-8'),mk('Bulgarian Split Squat',0,2,'6-8 /leg'),mk('Leg Extension',0,2,'8-12'),mk('Hip Adduction',0,2,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Hanging Knee Raise',0,2,'8-12')]}
 ],checks:{date:today(),ids:{}},history:[]}}
 
