@@ -165,18 +165,18 @@ const fmt=w=>String(+(+w).toFixed(2));
 
 // Default UL/PPL split. 0 = load not set yet ("find a rep max").
 // Bump PROG whenever the default program changes; migrate() upgrades saved data.
-const PROG=6;
+const PROG=7;
 // The PROG version in which each split's exercise list last changed. On upgrade, only splits that
 // changed since the saved version are rebuilt; everything else is left exactly as the user has it.
 const CHANGED={upper:4,lower:6,push:4,pull:4,legs:5};
 // Old names whose saved weight carries over to a renamed exercise.
 const ALIAS={'hack squat':['hack / smith squat'],'hamstring curl':['lying leg curl','seated leg curl']};
 function defaults(){return{prog:PROG,unit:'kg',step:2.5,splits:[
- {id:uid(),name:'Upper',day:'Mon',color:COLORS[0],exercises:[mk('Lat Pulldown',80,2,'6-8'),mk('Incline Press',0,2,'6-8'),mk('Pec Deck Fly',86,2,'6-8'),mk('Machine Lateral Raise',36,2,'8-12'),mk('Tricep Extension',14,2,'6-8'),mk('Wide-Grip Row',55,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Hammer Curl',0,1,'6-8'),mk('Machine Dip',68,2,'6-8')]},
- {id:uid(),name:'Lower',day:'Tue',color:COLORS[1],exercises:[mk('Leg Extension',0,2,'8-12'),mk('Hack Squat',0,2,'6-8'),mk('Hamstring Curl',0,2,'6-8'),mk('Hip Abduction',0,2,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Ab Crunch Machine',0,2,'8-12')]},
- {id:uid(),name:'Push',day:'Thu',color:COLORS[2],exercises:[mk('Machine Lateral Raise',36,2,'8-12'),mk('Tricep Extension',14,2,'8-12'),mk('Machine Dip',68,2,'6-8'),mk('Incline Press',0,2,'6-8'),mk('Pec Deck Fly',86,2,'6-8'),mk('Shoulder Press',32,1,'6-8')]},
- {id:uid(),name:'Pull',day:'Fri',color:COLORS[3],exercises:[mk('Lat Pulldown',80,2,'6-8'),mk('Close-Grip Row',0,2,'6-8'),mk('Wide-Grip Row',55,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Hammer Curl',0,1,'6-8'),mk('Reverse Pec Deck',39,2,'8-12')]},
- {id:uid(),name:'Legs',day:'Sat',color:COLORS[4],exercises:[mk('Leg Extension',0,2,'8-12'),mk('Hack Squat',0,2,'6-8'),mk('Hamstring Curl',0,2,'6-8'),mk('Hip Abduction',0,2,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Ab Crunch Machine',0,2,'8-12')]}
+ {id:uid(),name:'Upper',day:'Mon',color:COLORS[0],exercises:[mk('Lat Pulldown',80,2,'6-8'),mk('Incline Press',0,2,'6-8'),mk('Pec Deck Fly',86,2,'6-8'),mk('Machine Lateral Raise',36,2,'6-8'),mk('Tricep Extension',14,2,'6-8'),mk('Wide-Grip Row',55,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Hammer Curl',0,1,'6-8'),mk('Machine Dip',68,2,'6-8')]},
+ {id:uid(),name:'Lower',day:'Tue',color:COLORS[1],exercises:[mk('Leg Extension',0,2,'6-8'),mk('Hack Squat',0,2,'6-8'),mk('Hamstring Curl',0,2,'6-8'),mk('Hip Abduction',0,2,'6-8'),mk('Calf Raise',0,2,'6-8'),mk('Ab Crunch Machine',0,2,'6-8')]},
+ {id:uid(),name:'Push',day:'Thu',color:COLORS[2],exercises:[mk('Machine Lateral Raise',36,2,'6-8'),mk('Tricep Extension',14,2,'6-8'),mk('Machine Dip',68,2,'6-8'),mk('Incline Press',0,2,'6-8'),mk('Pec Deck Fly',86,2,'6-8'),mk('Shoulder Press',32,1,'6-8')]},
+ {id:uid(),name:'Pull',day:'Fri',color:COLORS[3],exercises:[mk('Lat Pulldown',80,2,'6-8'),mk('Close-Grip Row',0,2,'6-8'),mk('Wide-Grip Row',55,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Hammer Curl',0,1,'6-8'),mk('Reverse Pec Deck',39,2,'6-8')]},
+ {id:uid(),name:'Legs',day:'Sat',color:COLORS[4],exercises:[mk('Leg Extension',0,2,'6-8'),mk('Hack Squat',0,2,'6-8'),mk('Hamstring Curl',0,2,'6-8'),mk('Hip Abduction',0,2,'6-8'),mk('Calf Raise',0,2,'6-8'),mk('Ab Crunch Machine',0,2,'6-8')]}
 ],checks:{date:today(),ids:{}},history:[]}}
 
 const low=x=>String(x||'').trim().toLowerCase();
@@ -201,6 +201,8 @@ function migrate(s){
   return oe?{...ne,id:oe.id,weight:ne.weight||oe.weight}:ne})});
  s.splits=s.splits.map(old=>{const ns=d.splits.find(n=>low(n.name)===low(old.name));return ns&&stale(ns)?rebuild(old,ns):old});
  d.splits.forEach(ns=>{if(stale(ns)&&!s.splits.some(o=>low(o.name)===low(ns.name)))s.splits.push(ns)});
+ // v7: every exercise uses 6-8 reps (incl. ones the user added).
+ if(from<7)s.splits.forEach(sp=>sp.exercises.forEach(x=>{x.reps='6-8'}));
  linkAll(s);s.prog=PROG;return s;
 }
 
@@ -350,7 +352,7 @@ app.addEventListener('click',async ev=>{
   case 'set':{const c=checks(),k=id+':'+b.dataset.i;if(c[k])delete c[k];else c[k]=true;celebrate(sp,syncLog(sp));break}
   case 'edit':editing=!editing;if(!editing)syncLog(sp);break;
   case 'color':sp.color=b.dataset.col;break;
-  case 'addEx':sp.exercises.push(mk('',0,3,10));save();render();const ins=app.querySelectorAll('.ename');ins[ins.length-1]?.focus();return;
+  case 'addEx':sp.exercises.push(mk('',0,2,'6-8'));save();render();const ins=app.querySelectorAll('.ename');ins[ins.length-1]?.focus();return;
   case 'delEx':sp.exercises=sp.exercises.filter(e=>e.id!==id);break;
   case 'mv':{const i=+b.dataset.i,j=i+(+b.dataset.d),x=sp.exercises;[x[i],x[j]]=[x[j],x[i]];break}
   case 'delSplit':if(!confirm(`Delete "${sp.name||'this split'}"? Its history stays.`))return;S.splits=S.splits.filter(s=>s.id!==sp.id);save();go({name:'home'});return;
