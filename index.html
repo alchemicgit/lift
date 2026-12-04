@@ -165,15 +165,18 @@ const fmt=w=>String(+(+w).toFixed(2));
 
 // Default UL/PPL split. 0 = load not set yet ("find a rep max").
 // Bump PROG whenever the default program changes; migrate() upgrades saved data.
-const PROG=4;
-// Splits whose exercises AND weights come straight from the latest program (user's numbers win over saved ones).
-const REPLACED=['upper','push','pull'];
+const PROG=5;
+// The PROG version in which each split's exercise list last changed. On upgrade, only splits that
+// changed since the saved version are rebuilt; everything else is left exactly as the user has it.
+const CHANGED={upper:4,lower:2,push:4,pull:4,legs:5};
+// Old names whose saved weight carries over to a renamed exercise.
+const ALIAS={'hack squat':['hack / smith squat'],'hamstring curl':['lying leg curl']};
 function defaults(){return{prog:PROG,unit:'kg',step:2.5,splits:[
  {id:uid(),name:'Upper',day:'Mon',color:COLORS[0],exercises:[mk('Lat Pulldown',80,2,'6-8'),mk('Incline Press',0,2,'6-8'),mk('Pec Deck Fly',86,2,'6-8'),mk('Machine Lateral Raise',36,2,'8-12'),mk('Tricep Extension',14,2,'6-8'),mk('Wide-Grip Row',55,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Hammer Curl',0,1,'6-8'),mk('Machine Dip',68,2,'6-8')]},
  {id:uid(),name:'Lower',day:'Tue',color:COLORS[1],exercises:[mk('Leg Extension',0,2,'6-8'),mk('Leg Press',0,2,'6-8'),mk('Seated Leg Curl',0,2,'6-8'),mk('Romanian Deadlift',0,1,'6-8'),mk('Hip Abduction',0,1,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Ab Crunch Machine',0,2,'8-12')]},
  {id:uid(),name:'Push',day:'Thu',color:COLORS[2],exercises:[mk('Machine Lateral Raise',36,2,'8-12'),mk('Tricep Extension',14,2,'8-12'),mk('Machine Dip',68,2,'6-8'),mk('Incline Press',0,2,'6-8'),mk('Pec Deck Fly',86,2,'6-8'),mk('Shoulder Press',32,1,'6-8')]},
  {id:uid(),name:'Pull',day:'Fri',color:COLORS[3],exercises:[mk('Lat Pulldown',80,2,'6-8'),mk('Close-Grip Row',0,2,'6-8'),mk('Wide-Grip Row',55,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Hammer Curl',0,1,'6-8'),mk('Reverse Pec Deck',39,2,'8-12')]},
- {id:uid(),name:'Legs',day:'Sat',color:COLORS[4],exercises:[mk('Hack / Smith Squat',0,2,'6-8'),mk('Lying Leg Curl',0,2,'6-8'),mk('Bulgarian Split Squat',0,2,'6-8 /leg'),mk('Leg Extension',0,2,'8-12'),mk('Hip Adduction',0,2,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Hanging Knee Raise',0,2,'8-12')]}
+ {id:uid(),name:'Legs',day:'Sat',color:COLORS[4],exercises:[mk('Leg Extension',0,2,'8-12'),mk('Hack Squat',0,2,'6-8'),mk('Hamstring Curl',0,2,'6-8'),mk('Hip Abduction',0,2,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Ab Crunch Machine',0,2,'8-12')]}
 ],checks:{date:today(),ids:{}},history:[]}}
 
 const low=x=>String(x||'').trim().toLowerCase();
@@ -185,18 +188,19 @@ function linkAll(s){
 function setWeight(name,w){S.splits.forEach(sp=>sp.exercises.forEach(x=>{if(low(x.name)===low(name))x.weight=w}))}
 const warm=w=>Math.round(w*0.8*2)/2; // warm-up = 80% of working weight, to the nearest 0.5
 
-// Swap in the new program but keep history, settings and split colours. In REPLACED splits the
-// program's weights win; elsewhere any weight already set is kept. Splits the user added are kept.
+// Upgrade saved data to the current program. Keeps history, settings, split colours and order,
+// and any split that hasn't changed since the saved version. A rebuilt split takes the program's
+// exercises; each keeps its saved weight unless the program sets one. Weights are then re-linked.
 function migrate(s){
- if((s.prog||1)>=PROG)return s;
- const d=defaults();
- const upd=d.splits.map(ns=>{
-  const old=s.splits.find(o=>low(o.name)===low(ns.name));if(!old)return ns;
-  const fresh=REPLACED.includes(low(ns.name));
-  return{...old,day:ns.day,exercises:ns.exercises.map(ne=>{const oe=old.exercises.find(x=>low(x.name)===low(ne.name));
-   return oe?{...ne,id:oe.id,weight:fresh?(ne.weight||oe.weight):(oe.weight||ne.weight)}:ne})};
- });
- s.splits=upd.concat(s.splits.filter(o=>!d.splits.some(ns=>low(ns.name)===low(o.name))));
+ const from=s.prog||1;
+ if(from>=PROG)return s;
+ const d=defaults(),stale=ns=>from<(CHANGED[low(ns.name)]||PROG);
+ const rebuild=(old,ns)=>({...old,day:ns.day,exercises:ns.exercises.map(ne=>{
+  const names=[low(ne.name),...(ALIAS[low(ne.name)]||[])];
+  const oe=old.exercises.find(x=>names.includes(low(x.name)));
+  return oe?{...ne,id:oe.id,weight:ne.weight||oe.weight}:ne})});
+ s.splits=s.splits.map(old=>{const ns=d.splits.find(n=>low(n.name)===low(old.name));return ns&&stale(ns)?rebuild(old,ns):old});
+ d.splits.forEach(ns=>{if(stale(ns)&&!s.splits.some(o=>low(o.name)===low(ns.name)))s.splits.push(ns)});
  linkAll(s);s.prog=PROG;return s;
 }
 
