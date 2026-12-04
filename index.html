@@ -75,6 +75,10 @@ h1{font-size:34px;font-weight:800;letter-spacing:-.02em;margin:2px 0 0}
 .set svg{width:16px;height:16px}
 .set:active{transform:scale(.96)}
 .set.on{background:var(--c);color:#000;animation:pop .25s}
+.set.wu{background:none;border:1.5px dashed var(--line);font-size:13px}
+.set.wu b{font-weight:750;color:var(--text)}
+.set.wu.on{background:var(--c);border-color:var(--c);color:#000}
+.set.wu.on b{color:#000}
 .bar.big{height:6px;margin:-8px 0 18px}
 .tick{flex:1;min-width:0;display:flex;align-items:center;gap:11px;text-align:left;padding:6px 8px 6px 6px;align-self:stretch}
 .circ{width:30px;height:30px;border-radius:50%;border:2.5px solid var(--line);display:grid;place-items:center;color:transparent;flex:none;transition:all .18s}
@@ -161,26 +165,39 @@ const fmt=w=>String(+(+w).toFixed(2));
 
 // Default UL/PPL split. 0 = load not set yet ("find a rep max").
 // Bump PROG whenever the default program changes; migrate() upgrades saved data.
-const PROG=3;
+const PROG=4;
+// Splits whose exercises AND weights come straight from the latest program (user's numbers win over saved ones).
+const REPLACED=['upper','push','pull'];
 function defaults(){return{prog:PROG,unit:'kg',step:2.5,splits:[
- {id:uid(),name:'Upper',day:'Mon',color:COLORS[0],exercises:[mk('Machine Chest Press',45,2,'6-8'),mk('Lat Pulldown',41,2,'6-8'),mk('Seated Row Machine',55,2,'6-8'),mk('Machine Lateral Raise',32,2,'8-12'),mk('Pec Deck Fly',79,2,'6-8'),mk('Single-Arm Cable Tricep Ext',7,2,'6-8'),mk('Overhead Rope Tricep Ext',9,1,'6-8'),mk('Machine Bicep Curl',45,2,'6-8')]},
+ {id:uid(),name:'Upper',day:'Mon',color:COLORS[0],exercises:[mk('Lat Pulldown',80,2,'6-8'),mk('Incline Press',0,2,'6-8'),mk('Pec Deck Fly',86,2,'6-8'),mk('Machine Lateral Raise',36,2,'8-12'),mk('Tricep Extension',14,2,'6-8'),mk('Wide-Grip Row',55,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Hammer Curl',0,1,'6-8'),mk('Machine Dip',68,2,'6-8')]},
  {id:uid(),name:'Lower',day:'Tue',color:COLORS[1],exercises:[mk('Leg Extension',0,2,'6-8'),mk('Leg Press',0,2,'6-8'),mk('Seated Leg Curl',0,2,'6-8'),mk('Romanian Deadlift',0,1,'6-8'),mk('Hip Abduction',0,1,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Ab Crunch Machine',0,2,'8-12')]},
- {id:uid(),name:'Push',day:'Thu',color:COLORS[2],exercises:[mk('Machine Chest Press',50,2,'6-8'),mk('Machine Shoulder Press',32,1,'6-8'),mk('Machine Lateral Raise',32,2,'8-12'),mk('Pec Deck Fly',86,2,'6-8'),mk('Overhead Rope Tricep Ext',9,2,'8-12'),mk('Triceps Press Machine',59,2,'6-8')]},
- {id:uid(),name:'Pull',day:'Fri',color:COLORS[3],exercises:[mk('Lat Pulldown',59,2,'6-8'),mk('Flared Elbow Row Machine',0,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Reverse Pec Deck',0,2,'8-12'),mk('Hammer Curl',0,1,'6-8'),mk('Close-Grip Row',0,2,'6-8')]},
+ {id:uid(),name:'Push',day:'Thu',color:COLORS[2],exercises:[mk('Machine Lateral Raise',36,2,'8-12'),mk('Tricep Extension',14,2,'8-12'),mk('Machine Dip',68,2,'6-8'),mk('Incline Press',0,2,'6-8'),mk('Pec Deck Fly',86,2,'6-8'),mk('Shoulder Press',32,1,'6-8')]},
+ {id:uid(),name:'Pull',day:'Fri',color:COLORS[3],exercises:[mk('Lat Pulldown',80,2,'6-8'),mk('Close-Grip Row',0,2,'6-8'),mk('Wide-Grip Row',55,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Hammer Curl',0,1,'6-8'),mk('Reverse Pec Deck',39,2,'8-12')]},
  {id:uid(),name:'Legs',day:'Sat',color:COLORS[4],exercises:[mk('Hack / Smith Squat',0,2,'6-8'),mk('Lying Leg Curl',0,2,'6-8'),mk('Bulgarian Split Squat',0,2,'6-8 /leg'),mk('Leg Extension',0,2,'8-12'),mk('Hip Adduction',0,2,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Hanging Knee Raise',0,2,'8-12')]}
 ],checks:{date:today(),ids:{}},history:[]}}
 
-// Swap in the new program but keep history, settings, split colours and any weight already set
-// for an exercise that's still in the same split. Splits the user added themselves are kept.
+const low=x=>String(x||'').trim().toLowerCase();
+// Same exercise name = same exercise everywhere: one shared weight across all splits.
+function linkAll(s){
+ const m={};s.splits.forEach(sp=>sp.exercises.forEach(x=>{const k=low(x.name);if(k&&(+x.weight||0)>(m[k]||0))m[k]=+x.weight}));
+ s.splits.forEach(sp=>sp.exercises.forEach(x=>{const k=low(x.name);if(m[k])x.weight=m[k]}));
+}
+function setWeight(name,w){S.splits.forEach(sp=>sp.exercises.forEach(x=>{if(low(x.name)===low(name))x.weight=w}))}
+const warm=w=>Math.round(w*0.8*2)/2; // warm-up = 80% of working weight, to the nearest 0.5
+
+// Swap in the new program but keep history, settings and split colours. In REPLACED splits the
+// program's weights win; elsewhere any weight already set is kept. Splits the user added are kept.
 function migrate(s){
  if((s.prog||1)>=PROG)return s;
- const d=defaults(),low=x=>String(x||'').trim().toLowerCase();
+ const d=defaults();
  const upd=d.splits.map(ns=>{
   const old=s.splits.find(o=>low(o.name)===low(ns.name));if(!old)return ns;
-  return{...old,day:ns.day,exercises:ns.exercises.map(ne=>{const oe=old.exercises.find(x=>low(x.name)===low(ne.name));return oe?{...ne,id:oe.id,weight:oe.weight||ne.weight}:ne})};
+  const fresh=REPLACED.includes(low(ns.name));
+  return{...old,day:ns.day,exercises:ns.exercises.map(ne=>{const oe=old.exercises.find(x=>low(x.name)===low(ne.name));
+   return oe?{...ne,id:oe.id,weight:fresh?(ne.weight||oe.weight):(oe.weight||ne.weight)}:ne})};
  });
  s.splits=upd.concat(s.splits.filter(o=>!d.splits.some(ns=>low(ns.name)===low(o.name))));
- s.prog=PROG;return s;
+ linkAll(s);s.prog=PROG;return s;
 }
 
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.splits))return migrate(s)}catch(e){}return defaults()}
@@ -205,15 +222,18 @@ const getSplit=id=>S.splits.find(s=>s.id===id);
 const nSets=e=>Math.max(1,Math.min(10,parseInt(e.sets)||1));
 const skey=(e,i)=>e.id+':'+i;
 const exDone=(e,c)=>{for(let i=0;i<nSets(e);i++)if(!c[skey(e,i)])return false;return true};
-function setAll(e,on){const c=checks();for(let i=0;i<nSets(e);i++){if(on)c[skey(e,i)]=true;else delete c[skey(e,i)]}}
+// The warm-up set (key "<id>:w") is optional: it never counts toward an exercise being done.
+function setAll(e,on){const c=checks();[...Array(nSets(e)).keys(),'w'].forEach(i=>{if(on)c[skey(e,i)]=true;else delete c[skey(e,i)]})}
 // n/t = sets done/total (for bars); en/et = exercises done/total
 function progress(sp){const c=checks();let n=0,t=0;sp.exercises.forEach(e=>{for(let i=0;i<nSets(e);i++){t++;if(c[skey(e,i)])n++}});
  return{n,t,en:sp.exercises.filter(e=>exDone(e,c)).length,et:sp.exercises.length}}
 const isDone=sp=>{const p=progress(sp);return p.t>0&&p.n===p.t};
 function syncLog(sp){
- const t=today(),was=S.history.some(h=>h.date===t&&h.splitId===sp.id);
- S.history=S.history.filter(h=>!(h.date===t&&h.splitId===sp.id));
- if(isDone(sp)){S.history.unshift({date:t,splitId:sp.id,name:sp.name,color:sp.color,exercises:sp.exercises.map(e=>({name:e.name,weight:e.weight,sets:e.sets,reps:e.reps}))});return !was}
+ // Updates today's entry in place (keeps history order stable when a linked weight changes elsewhere).
+ const t=today(),i=S.history.findIndex(h=>h.date===t&&h.splitId===sp.id);
+ if(isDone(sp)){const entry={date:t,splitId:sp.id,name:sp.name,color:sp.color,exercises:sp.exercises.map(e=>({name:e.name,weight:e.weight,sets:e.sets,reps:e.reps}))};
+  if(i>=0){S.history[i]=entry;return false}S.history.unshift(entry);return true}
+ if(i>=0)S.history.splice(i,1);
  return false;
 }
 const daysAgo=k=>Math.round((new Date(today()+'T00:00')-new Date(k+'T00:00'))/864e5);
@@ -256,7 +276,8 @@ function home(){
  <button class="add" data-act="addSplit">+ New split</button>`;
 }
 function row(sp,e,c){
- const on=exDone(e,c),sets=[];
+ const on=exDone(e,c),wk=c[skey(e,'w')];
+ const sets=[`<button class="set wu ${wk?'on':''}" data-act="set" data-id="${e.id}" data-i="w">${wk?I.check:''}<span>Warm-up<b data-wu="${e.id}">${e.weight?' '+fmt(warm(e.weight)):''}</b></span></button>`];
  for(let i=0;i<nSets(e);i++){const k=c[skey(e,i)];sets.push(`<button class="set ${k?'on':''}" data-act="set" data-id="${e.id}" data-i="${i}">${k?I.check:''}<span>Set ${i+1}</span></button>`)}
  return `<div class="row ${on?'on':''}"><div class="rtop">
   <button class="tick" data-act="tick" data-id="${e.id}" aria-label="Tick all sets"><span class="circ">${I.check}</span>
@@ -354,7 +375,11 @@ app.addEventListener('change',ev=>{
  const t=ev.target;
  if(t.id==='imp'){importData(t.files[0]);return}
  if(t.dataset.w){const sp=getSplit(view.id),e=sp?.exercises.find(x=>x.id===t.dataset.w);if(!e)return;
-  const v=parseFloat(String(t.value).replace(',','.'));e.weight=isNaN(v)||v<0?0:+v.toFixed(2);syncLog(sp);save();render()}
+  const v=parseFloat(String(t.value).replace(',','.'));setWeight(e.name,isNaN(v)||v<0?0:+v.toFixed(2));S.splits.forEach(syncLog);save();render()}
+ // Renaming an exercise to one that exists in another split links it: adopt that exercise's weight.
+ if(t.dataset.f==='name'){const sp=getSplit(view.id),e=sp?.exercises.find(x=>x.id===t.dataset.id);if(!e)return;
+  let o=null;S.splits.forEach(s=>s.exercises.forEach(x=>{if(x!==e&&low(x.name)===low(e.name)&&+x.weight)o=x}));
+  if(o){e.weight=o.weight;save()}}
 });
 app.addEventListener('focusin',ev=>{if(ev.target.matches('.win,.enums input'))setTimeout(()=>ev.target.select(),0)});
 app.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='INPUT')ev.target.blur()});
@@ -362,15 +387,16 @@ app.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='IN
 /* hold-to-repeat weight stepper */
 let hold=null;
 function bump(id,dir){const sp=getSplit(view.id),e=sp?.exercises.find(x=>x.id===id);if(!e)return;
- e.weight=Math.max(0,+((+e.weight||0)+dir*S.step).toFixed(2));
- const inp=app.querySelector(`[data-w="${id}"]`);if(inp)inp.value=e.weight?fmt(e.weight):''}
+ setWeight(e.name,Math.max(0,+((+e.weight||0)+dir*S.step).toFixed(2)));
+ const inp=app.querySelector(`[data-w="${id}"]`);if(inp)inp.value=e.weight?fmt(e.weight):'';
+ const wu=app.querySelector(`[data-wu="${id}"]`);if(wu)wu.textContent=e.weight?' '+fmt(warm(e.weight)):''}
 app.addEventListener('pointerdown',ev=>{
  const b=ev.target.closest('[data-step]');if(!b)return;ev.preventDefault();
  const id=b.dataset.id,dir=+b.dataset.step;b.classList.add('press');bump(id,dir);
  const rep=()=>{bump(id,dir);hold.t=setTimeout(rep,hold.n++>8?45:90)};
  hold={t:setTimeout(rep,420),n:0};
 });
-function endHold(){if(!hold)return;clearTimeout(hold.t);hold=null;const sp=getSplit(view.id);if(sp)syncLog(sp);save();render()}
+function endHold(){if(!hold)return;clearTimeout(hold.t);hold=null;S.splits.forEach(syncLog);save();render()}
 ['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,endHold));
 
 /* backup */
