@@ -165,15 +165,15 @@ const fmt=w=>String(+(+w).toFixed(2));
 
 // Default UL/PPL split. 0 = load not set yet ("find a rep max").
 // Bump PROG whenever the default program changes; migrate() upgrades saved data.
-const PROG=5;
+const PROG=6;
 // The PROG version in which each split's exercise list last changed. On upgrade, only splits that
 // changed since the saved version are rebuilt; everything else is left exactly as the user has it.
-const CHANGED={upper:4,lower:2,push:4,pull:4,legs:5};
+const CHANGED={upper:4,lower:6,push:4,pull:4,legs:5};
 // Old names whose saved weight carries over to a renamed exercise.
-const ALIAS={'hack squat':['hack / smith squat'],'hamstring curl':['lying leg curl']};
+const ALIAS={'hack squat':['hack / smith squat'],'hamstring curl':['lying leg curl','seated leg curl']};
 function defaults(){return{prog:PROG,unit:'kg',step:2.5,splits:[
  {id:uid(),name:'Upper',day:'Mon',color:COLORS[0],exercises:[mk('Lat Pulldown',80,2,'6-8'),mk('Incline Press',0,2,'6-8'),mk('Pec Deck Fly',86,2,'6-8'),mk('Machine Lateral Raise',36,2,'8-12'),mk('Tricep Extension',14,2,'6-8'),mk('Wide-Grip Row',55,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Hammer Curl',0,1,'6-8'),mk('Machine Dip',68,2,'6-8')]},
- {id:uid(),name:'Lower',day:'Tue',color:COLORS[1],exercises:[mk('Leg Extension',0,2,'6-8'),mk('Leg Press',0,2,'6-8'),mk('Seated Leg Curl',0,2,'6-8'),mk('Romanian Deadlift',0,1,'6-8'),mk('Hip Abduction',0,1,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Ab Crunch Machine',0,2,'8-12')]},
+ {id:uid(),name:'Lower',day:'Tue',color:COLORS[1],exercises:[mk('Leg Extension',0,2,'8-12'),mk('Hack Squat',0,2,'6-8'),mk('Hamstring Curl',0,2,'6-8'),mk('Hip Abduction',0,2,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Ab Crunch Machine',0,2,'8-12')]},
  {id:uid(),name:'Push',day:'Thu',color:COLORS[2],exercises:[mk('Machine Lateral Raise',36,2,'8-12'),mk('Tricep Extension',14,2,'8-12'),mk('Machine Dip',68,2,'6-8'),mk('Incline Press',0,2,'6-8'),mk('Pec Deck Fly',86,2,'6-8'),mk('Shoulder Press',32,1,'6-8')]},
  {id:uid(),name:'Pull',day:'Fri',color:COLORS[3],exercises:[mk('Lat Pulldown',80,2,'6-8'),mk('Close-Grip Row',0,2,'6-8'),mk('Wide-Grip Row',55,2,'6-8'),mk('Machine Bicep Curl',45,2,'6-8'),mk('Hammer Curl',0,1,'6-8'),mk('Reverse Pec Deck',39,2,'8-12')]},
  {id:uid(),name:'Legs',day:'Sat',color:COLORS[4],exercises:[mk('Leg Extension',0,2,'8-12'),mk('Hack Squat',0,2,'6-8'),mk('Hamstring Curl',0,2,'6-8'),mk('Hip Abduction',0,2,'8-12'),mk('Calf Raise',0,2,'8-12'),mk('Ab Crunch Machine',0,2,'8-12')]}
